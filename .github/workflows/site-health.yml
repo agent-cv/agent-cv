@@ -1,0 +1,24 @@
+name: Public site health
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  public-endpoints:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check database readiness and the public demo
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --silent --show-error --fail --retry 2 --max-time 10 \
+            https://agent-cv.dev/api/health | jq -e '.status == "ready"'
+          curl --silent --show-error --fail --retry 2 --max-time 15 \
+            --output "$RUNNER_TEMP/agent-cv-demo.html" \
+            https://agent-cv.dev/examples/developer
+          grep -q 'Example profile with fictional data' "$RUNNER_TEMP/agent-cv-demo.html"
