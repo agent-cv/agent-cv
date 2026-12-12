@@ -1,6 +1,6 @@
 {
   "name": "agent-cv",
-  "version": "0.2.2",
+  "version": "0.2.3",
   "description": "Generate technical CVs from your local project directories using AI",
   "type": "module",
   "private": true,

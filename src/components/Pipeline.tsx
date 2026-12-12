@@ -1,7 +1,7 @@
+import { profileInsightsFingerprint } from "@agent-cv/core/src/insights/fingerprint.ts";
 import React, { useEffect, useState, useCallback, useRef, useMemo } from "react";
 import { useMachine } from "@xstate/react";
 import { Text, Box, useInput, useStdout } from "ink";
-import { createHash } from "node:crypto";
 import { resolve as resolvePath } from "node:path";
 import { readInventory, writeInventory } from "@agent-cv/core/src/inventory/store.ts";
 import { resolveAdapter } from "@agent-cv/core/src/analysis/adapters/resolve-adapter.ts";
@@ -40,6 +40,7 @@ export interface PipelineOptions {
   agent?: string;
   noCache?: boolean;
   dryRun?: boolean;
+  localScan?: boolean;
   github?: string;
   includeForks?: boolean;
   interactive?: boolean;
@@ -71,6 +72,7 @@ export function Pipeline({ options, onComplete, onError }: Props) {
     agent = "auto",
     noCache,
     dryRun,
+    localScan,
     github: githubUsername,
     includeForks,
     interactive,
@@ -178,7 +180,7 @@ export function Pipeline({ options, onComplete, onError }: Props) {
               setScanStatus(message);
             },
           },
-          { skipGitHubEnrich: dryRun, signal: scanAbort.signal, fresh }
+          { skipGitHubEnrich: dryRun || localScan, signal: scanAbort.signal, fresh }
         );
         // Final update with latest values
         setScanCount(scanState.count);
@@ -283,7 +285,7 @@ export function Pipeline({ options, onComplete, onError }: Props) {
     return () => {
       scanAbort.abort();
     };
-  }, [phase, directory, email, dryRun, githubUsername, includeForks, interactive, agent, fresh]);
+  }, [phase, directory, email, dryRun, githubUsername, includeForks, interactive, agent, fresh, localScan]);
 
   useEffect(() => {
     if (phase !== "scanning") {
@@ -472,15 +474,7 @@ export function Pipeline({ options, onComplete, onError }: Props) {
 
         // Generate profile insights (bio, highlights, narrative, skills)
         if (!dryRun && inventory) {
-          const analyzed = fullProjects.filter((p) => p.analysis);
-          const fingerprint = createHash("md5")
-            .update(
-              analyzed
-                .map((p) => `${p.id}:${p.analysis?.analyzedAt}:${p.significance}`)
-                .sort()
-                .join("|")
-            )
-            .digest("hex");
+          const fingerprint = profileInsightsFingerprint(fullProjects);
 
           if (fingerprint !== (inventory.insights?._fingerprint ?? "")) {
             try {

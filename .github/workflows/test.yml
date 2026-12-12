@@ -24,10 +24,6 @@ jobs:
         # Skip lefthook (local git hooks only)
         run: bun install --frozen-lockfile --ignore-scripts
 
-      - name: Build sync schema
-        working-directory: packages/sync-schema
-        run: bun run build
-
       - name: Run tests
         run: bun test
 
@@ -50,3 +46,10 @@ jobs:
           printf '%s\n' '{"name":"example","dependencies":{"react":"*"}}' > projects/example/package.json
           timeout 30 ./node_modules/.bin/agent-cv stats projects > stats.txt
           grep -F 'React' stats.txt
+          timeout 30 ./node_modules/.bin/agent-cv generate projects --local > draft.md
+          grep -F 'React' draft.md
+          timeout 30 ./node_modules/.bin/agent-cv generate projects --dry-run --all --agent api > preview.md
+          grep -F 'React' preview.md
+          if ./node_modules/.bin/agent-cv stats missing; then
+            exit 1
+          fi

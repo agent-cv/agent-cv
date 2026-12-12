@@ -23,7 +23,8 @@ program
   .option("--output <file>", "Output file path (default: stdout)")
   .option("--agent <name>", "Agent to use: auto, claude, codex, cursor, api", "auto")
   .option("--no-cache", "Force fresh analysis, ignore cache")
-  .option("--dry-run", "Show what would be sent to the LLM without sending", false)
+  .option("--local", "Create a draft from local metadata without GitHub, AI, or telemetry", false)
+  .option("--dry-run", "Preview a metadata draft without analyzing or saving it", false)
   .option("--all", "Skip interactive selection, analyze all projects", false)
   .option("--email <emails>", "Email(s) to filter by, for generating someone else's CV (comma-separated)")
   .option("--github <username>", "Scan GitHub repos for this user (GITHUB_TOKEN env or credentials.githubToken)")
@@ -37,6 +38,16 @@ program
       noCache: opts.cache === false,
       dryRun: opts.dryRun || false,
     };
+    if (opts.local || opts.dryRun || !process.stdin.isTTY || !process.stdout.isTTY) {
+      try {
+        const { generateHeadless } = await import("./commands/generate/headless.ts");
+        await generateHeadless(directory, options);
+      } catch (error) {
+        console.error(error instanceof Error ? error.message : String(error));
+        process.exitCode = 1;
+      }
+      return;
+    }
     const { default: Generate } = await import("./commands/generate/generate.tsx");
     await renderInFrame(React.createElement(Generate, { args: [directory || ""], options }));
   });

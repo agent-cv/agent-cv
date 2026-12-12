@@ -23,6 +23,8 @@ export interface ScanMergeOptions {
    * or other directories' projects). Profile (name, emails) is still read from disk.
    */
   fresh?: boolean;
+  persist?: boolean;
+  reportTelemetry?: boolean;
 }
 
 /**
@@ -35,22 +37,25 @@ export async function scanAndMerge(
   options?: ScanMergeOptions
 ): Promise<{ inventory: Inventory; projects: Project[] }> {
   callbacks?.onStatus?.("Traversing files...");
-  const scanResult = await withPipelineTiming("scan_filesystem", () =>
-    scanDirectory(directory, {
+  const scan = () => scanDirectory(directory, {
       verbose: false,
       emails: [],
       onProjectFound: callbacks?.onProjectFound,
       onDirectoryEnter: callbacks?.onDirectoryEnter,
       signal: options?.signal,
-    })
-  );
+  });
+  const scanResult = options?.reportTelemetry === false
+    ? await scan()
+    : await withPipelineTiming("scan_filesystem", scan);
+  const absDirectory = resolve(directory);
+  const rootError = scanResult.errors.find(({ path }) => path === absDirectory);
+  if (rootError) throw new Error(`Cannot scan "${directory}": ${rootError.error}`);
 
   options?.signal?.throwIfAborted();
 
   callbacks?.onStatus?.(
     options?.fresh ? "Preparing fresh scan (ignoring saved projects)..." : "Reading existing inventory..."
   );
-  const absDirectory = resolve(directory);
   const existingInventory = options?.fresh ? await readInventoryForFreshScan() : await readInventory();
   callbacks?.onStatus?.("Merging scan results...");
   const merged = mergeInventory(existingInventory, scanResult.projects, absDirectory);
@@ -77,8 +82,10 @@ export async function scanAndMerge(
     );
   }
   options?.signal?.throwIfAborted();
-  callbacks?.onStatus?.("Saving inventory...");
-  await writeInventory(merged);
+  if (options?.persist !== false) {
+    callbacks?.onStatus?.("Saving inventory...");
+    await writeInventory(merged);
+  }
   callbacks?.onStatus?.("Scan complete.");
 
   return { inventory: merged, projects };

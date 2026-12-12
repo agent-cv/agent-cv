@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+## [0.2.3] - 2026-12-12
+
+- Publish a complete, validated snapshot without local paths. Removing a project and republishing removes it from the hosted portfolio.
+- Unpublish through the server, including projects, profile metadata, and editor changes.
+- Generate metadata drafts with `--local` and run explicit AI analysis without a terminal.
+- Standalone binaries use the same publication API as the npm package and no longer require PGlite assets.
+
 ## [0.2.0.1] - 2026-05-14 — PGlite assets in npm bundle
 
 Patch on top of 0.2.0.0. The minified npm bundle shipped only `dist/cli.js`

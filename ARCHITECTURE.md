@@ -45,7 +45,7 @@ agent-cv generate ~/Projects
 
 ## Data Model
 
-On disk under **`~/.agent-cv/`** (or **`AGENT_CV_DATA_DIR`**): **`pglite-data/`** holds synced rows (projects, profile fields that sync); **`state.json`** holds local-only fields (`lastScan`, `scanPaths`, `lastAgent`, `emails`, `emailsConfirmed`, etc.). The CLI still works with a single in-memory **`Inventory`** assembled by `readInventory` / persisted by `writeInventory`.
+The CLI stores local projects, profile fields, and scan preferences in `inventory.json` under `~/.agent-cv/` (or `AGENT_CV_DATA_DIR`). Publishing sends a versioned snapshot of selected public portfolio fields. Unpublishing deletes the hosted content through the authenticated publication API.
 
 ```
 Inventory (assembled type; not a single JSON file)

@@ -87,8 +87,8 @@ export const generateFlowMachine = setup({
   },
   guards: {
     hasDirectory: ({ context }) => Boolean(context.directory?.length),
-    canAutoPublish: ({ context }) => Boolean(context.options.yes && context.hasJwt),
-    canOfferPublish: ({ context }) => Boolean(context.hasJwt && !context.options.yes),
+    canAutoPublish: ({ context }) => Boolean(!context.options.dryRun && context.options.yes && context.hasJwt),
+    canOfferPublish: ({ context }) => Boolean(!context.options.dryRun && context.hasJwt && !context.options.yes),
   },
 }).createMachine({
   id: "generateFlow",

@@ -13,9 +13,9 @@ describe("telemetry", () => {
     delete process.env.AGENT_CV_TELEMETRY;
   });
 
-  test("enabled by default when no state file", async () => {
+  test("disabled by default when no state file", async () => {
     const { isTelemetryEnabled } = await import("@agent-cv/core/src/telemetry.ts");
-    expect(await isTelemetryEnabled()).toBe(true);
+    expect(await isTelemetryEnabled()).toBe(false);
   });
 
   test("markNoticeSeen returns false first time, true after", async () => {

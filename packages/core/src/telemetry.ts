@@ -56,12 +56,12 @@ async function getAnonymousId(): Promise<string> {
 }
 
 /**
- * Check if telemetry is enabled. ON by default — user opts out via config.
+ * Telemetry is opt-in.
  */
 export async function isTelemetryEnabled(): Promise<boolean> {
   if (process.env.AGENT_CV_TELEMETRY === "off") return false;
   const state = await readState();
-  return state.enabled ?? true;
+  return state.enabled === true;
 }
 
 /**
@@ -71,7 +71,7 @@ export async function isTelemetryEnabled(): Promise<boolean> {
 export async function markNoticeSeen(): Promise<boolean> {
   const state = await readState();
   if (state.prompted) return true;
-  await writeState({ ...state, prompted: true, enabled: state.enabled ?? true });
+  await writeState({ ...state, prompted: true });
   return false;
 }
 

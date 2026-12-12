@@ -10,7 +10,8 @@ Command-line flags and AI setup for **agent-cv**. For product overview, quick st
 |------|---------|
 | `--output <file>` | Write markdown to a file instead of stdout. |
 | `--agent <name>` | `auto` (default), `claude`, `codex`, `cursor`, `api`. |
-| `--dry-run` | Show what would be sent to the model without sending. |
+| `--local` | Generate a metadata draft without GitHub API requests, AI analysis or telemetry. |
+| `--dry-run` | Preview a metadata draft without analyzing or saving it. |
 | `--no-cache` | Ignore cached analysis. |
 | `--all` | Skip project picker; include everything. |
 | `--email <emails>` | Comma-separated emails to attribute work (e.g. another person’s tree). |
@@ -69,4 +70,4 @@ agent-cv picks the best available backend in a sensible order. You do not have t
 | OpenAI | `export OPENAI_API_KEY=...` |
 | Ollama | `export AGENT_CV_BASE_URL=http://localhost:11434/v1` |
 
-Telemetry is documented in-app and in config; set `AGENT_CV_TELEMETRY=off` if you want it disabled from the environment.
+Telemetry is opt-in in `agent-cv config`. Set `AGENT_CV_TELEMETRY=off` to override a saved preference.

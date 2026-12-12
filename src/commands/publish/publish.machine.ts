@@ -41,9 +41,6 @@ const loadCacheActor = fromPromise(async () => {
   if (inv.projects.length === 0) {
     throw new Error("No projects found. Run `agent-cv generate ~/Projects` first.");
   }
-  if (!inv.insights?.bio && !inv.insights?._fingerprint) {
-    throw new Error("No insights generated yet. Run `agent-cv generate ~/Projects` first to analyze projects.");
-  }
   const projects = inv.projects.filter((p) => !p.tags.includes("removed") && p.included !== false);
   return { inventory: inv, projects };
 });
