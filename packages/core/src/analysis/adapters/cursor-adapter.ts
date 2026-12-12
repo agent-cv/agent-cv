@@ -1,3 +1,4 @@
+import { hasAgentCommand, runAgentCommand } from "./agent-command.ts";
 import type { AgentAdapter, ProjectAnalysis, ProjectContext } from "../../types.ts";
 import { parseStructuredAnalysisResponse } from "../api-parse.ts";
 
@@ -10,37 +11,14 @@ export class CursorAdapter implements AgentAdapter {
   name = "cursor";
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const proc = Bun.spawn(["which", "agent"], { stdout: "pipe", stderr: "pipe" });
-      return (await proc.exited) === 0;
-    } catch {
-      return false;
-    }
+    return hasAgentCommand("agent");
   }
 
   async analyze(context: ProjectContext): Promise<ProjectAnalysis> {
     const prompt = buildPrompt(context);
 
-    // Use --trust to skip workspace trust prompt, -p for headless print mode
-    const proc = Bun.spawn(
-      ["agent", "--trust", "-p", prompt],
-      {
-        stdout: "pipe",
-        stderr: "pipe",
-        cwd: context.path || undefined,
-        timeout: 120_000,
-      }
-    );
+    const stdout = await runAgentCommand("Cursor agent", "agent", ["--trust", "-p", prompt], { cwd: context.path });
 
-    const [stdout, stderr] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-    ]);
-
-    const exitCode = await proc.exited;
-    if (exitCode !== 0) {
-      throw new Error(`Cursor agent exited with code ${exitCode}: ${stderr.slice(0, 500)}`);
-    }
     if (!stdout.trim()) throw new Error("Cursor agent returned empty response");
 
     if (context.rawPrompt) {

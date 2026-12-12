@@ -1,3 +1,4 @@
+import { hasAgentCommand, runAgentCommand } from "./agent-command.ts";
 import type { AgentAdapter, ProjectAnalysis, ProjectContext } from "../../types.ts";
 import { parseClaudeCliAnalysisResponse, unwrapClaudeCliJsonStdout } from "../api-parse.ts";
 
@@ -9,45 +10,13 @@ export class ClaudeAdapter implements AgentAdapter {
   name = "claude";
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const proc = Bun.spawn(["which", "claude"], {
-        stdout: "pipe",
-        stderr: "pipe",
-      });
-      const code = await proc.exited;
-      return code === 0;
-    } catch {
-      return false;
-    }
+    return hasAgentCommand("claude");
   }
 
   async analyze(context: ProjectContext): Promise<ProjectAnalysis> {
     const prompt = buildPrompt(context);
 
-    // Pipe prompt via stdin to avoid shell history leak
-    const proc = Bun.spawn(
-      ["claude", "-p", "--output-format", "json"],
-      {
-        stdin: new Response(prompt),
-        stdout: "pipe",
-        stderr: "pipe",
-        cwd: context.path || undefined,
-        timeout: 120_000, // 2 minute timeout
-      }
-    );
-
-    const [stdout, stderr] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-    ]);
-
-    const exitCode = await proc.exited;
-
-    if (exitCode !== 0) {
-      throw new Error(
-        `Claude exited with code ${exitCode}: ${stderr.slice(0, 500)}`
-      );
-    }
+    const stdout = await runAgentCommand("Claude", "claude", ["-p", "--output-format", "json"], { cwd: context.path, input: prompt });
 
     if (!stdout.trim()) {
       throw new Error("Claude returned empty response");

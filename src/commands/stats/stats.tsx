@@ -2,6 +2,7 @@ import React from "react";
 import { Text, Box } from "ink";
 import { useMachine } from "@xstate/react";
 import { statsFlowMachine } from "./stats.machine.ts";
+import { useInkTerminalExit } from "../../hooks/useInkTerminalExit.ts";
 import type { Inventory } from "@agent-cv/core/src/types.ts";
 
 interface Props {
@@ -12,6 +13,8 @@ interface Props {
 export default function Stats({ args }: Props) {
   const directory = args?.[0];
   const [state] = useMachine(statsFlowMachine, { input: { directory } });
+
+  useInkTerminalExit(state.status === "done", state.matches("failed"), state.context.error);
 
   if (state.matches("failed")) {
     return <Text color="red">Error: {state.context.error}</Text>;

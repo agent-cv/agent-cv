@@ -1,3 +1,4 @@
+import { writeFile } from "node:fs/promises";
 import { assign, fromPromise, setup } from "xstate";
 import { readAuthToken, type AuthToken } from "@agent-cv/core/src/auth/index.ts";
 import { MarkdownRenderer } from "@agent-cv/core/src/output/markdown-renderer.ts";
@@ -55,7 +56,7 @@ const renderActor = fromPromise(
     const renderer = new MarkdownRenderer();
     const md = renderer.render(input.inventory, input.projectIds);
     if (input.output && !input.dryRun) {
-      await Bun.write(input.output, md);
+      await writeFile(input.output, md);
     }
     return { markdown: md };
   }

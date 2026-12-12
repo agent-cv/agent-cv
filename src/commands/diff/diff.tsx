@@ -3,6 +3,7 @@ import { Text, Box } from "ink";
 import { useMachine } from "@xstate/react";
 import { z } from "zod/v4";
 import { diffFlowMachine } from "./diff.machine.ts";
+import { useInkTerminalExit } from "../../hooks/useInkTerminalExit.ts";
 
 export const args = z.tuple([
   z.string().describe("Directory to scan and compare against last inventory"),
@@ -17,6 +18,8 @@ type Props = {
 
 export default function Diff({ args: [directory] }: Props) {
   const [state] = useMachine(diffFlowMachine, { input: { directory } });
+
+  useInkTerminalExit(state.status === "done", state.matches("failed"), state.context.error);
 
   if (state.matches("failed")) {
     return <Text color="red">Error: {state.context.error}</Text>;

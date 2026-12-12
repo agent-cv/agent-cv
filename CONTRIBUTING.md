@@ -18,7 +18,7 @@ bun install
 |--------|---------|
 | `bun run dev` | Run the CLI from source (`src/cli.ts`) |
 | `bun test` | Run the full test suite from the repo root |
-| `bun run build:npm` | Produce `dist/cli.js` for npm packaging |
+| `bun run build:npm` | Produce a publishable package in `dist/npm` |
 
 CI runs the same test suite on push/PR to `main` or `master` (see `.github/workflows/test.yml`).
 

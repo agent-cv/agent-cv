@@ -1,19 +1,15 @@
 {
   "name": "agent-cv",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "description": "Generate technical CVs from your local project directories using AI",
   "type": "module",
+  "private": true,
   "workspaces": [
     "packages/*"
   ],
   "bin": {
     "agent-cv": "dist/cli.js"
   },
-  "files": [
-    "dist/cli.js",
-    "dist/postgres.data",
-    "dist/postgres.wasm"
-  ],
   "scripts": {
     "dev": "bun run src/cli.ts",
     "test": "bun test",
@@ -21,8 +17,7 @@
     "bench:agent": "bun run scripts/bench-agent.ts",
     "build:npm": "bun run scripts/build-npm.ts",
     "build:binary": "bun build src/cli.ts --compile --outfile dist/agent-cv --minify",
-    "postinstall": "lefthook install",
-    "prepublishOnly": "bun run build:npm"
+    "postinstall": "lefthook install"
   },
   "devDependencies": {
     "@trpc/client": "^11.16.0",

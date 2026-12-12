@@ -1,3 +1,4 @@
+import { hasAgentCommand, runAgentCommand } from "./agent-command.ts";
 import type { AgentAdapter, ProjectAnalysis, ProjectContext } from "../../types.ts";
 import { parseStructuredAnalysisResponse } from "../api-parse.ts";
 
@@ -10,37 +11,14 @@ export class OpenCodeAdapter implements AgentAdapter {
   name = "opencode";
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const proc = Bun.spawn(["which", "opencode"], { stdout: "pipe", stderr: "pipe" });
-      return (await proc.exited) === 0;
-    } catch {
-      return false;
-    }
+    return hasAgentCommand("opencode");
   }
 
   async analyze(context: ProjectContext): Promise<ProjectAnalysis> {
     const prompt = buildPrompt(context);
 
-    // OpenCode supports piping prompt via stdin with -p (print mode)
-    const proc = Bun.spawn(
-      ["opencode", "run", "-p", prompt],
-      {
-        stdout: "pipe",
-        stderr: "pipe",
-        cwd: context.path || undefined,
-        timeout: 120_000,
-      }
-    );
+    const stdout = await runAgentCommand("OpenCode", "opencode", ["run", "-p", prompt], { cwd: context.path });
 
-    const [stdout, stderr] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-    ]);
-
-    const exitCode = await proc.exited;
-    if (exitCode !== 0) {
-      throw new Error(`OpenCode exited with code ${exitCode}: ${stderr.slice(0, 500)}`);
-    }
     if (!stdout.trim()) throw new Error("OpenCode returned empty response");
 
     if (context.rawPrompt) {

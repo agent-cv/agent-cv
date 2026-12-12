@@ -1,3 +1,4 @@
+import { hasAgentCommand, runAgentCommand } from "./agent-command.ts";
 import type { AgentAdapter, ProjectAnalysis, ProjectContext } from "../../types.ts";
 import { parseStructuredAnalysisResponse } from "../api-parse.ts";
 
@@ -9,36 +10,18 @@ export class CodexAdapter implements AgentAdapter {
   name = "codex";
 
   async isAvailable(): Promise<boolean> {
-    try {
-      const proc = Bun.spawn(["which", "codex"], { stdout: "pipe", stderr: "pipe" });
-      return (await proc.exited) === 0;
-    } catch {
-      return false;
-    }
+    return hasAgentCommand("codex");
   }
 
   async analyze(context: ProjectContext): Promise<ProjectAnalysis> {
     const prompt = buildPrompt(context);
 
-    const args = ["codex", "exec", prompt];
+    const args = ["exec", prompt];
     if (context.path) args.push("-C", context.path);
     args.push("-s", "read-only");
 
-    const proc = Bun.spawn(args, {
-      stdout: "pipe",
-      stderr: "pipe",
-      timeout: 120_000,
-    });
+    const stdout = await runAgentCommand("Codex", "codex", args);
 
-    const [stdout, stderr] = await Promise.all([
-      new Response(proc.stdout).text(),
-      new Response(proc.stderr).text(),
-    ]);
-
-    const exitCode = await proc.exited;
-    if (exitCode !== 0) {
-      throw new Error(`Codex exited with code ${exitCode}: ${stderr.slice(0, 500)}`);
-    }
     if (!stdout.trim()) throw new Error("Codex returned empty response");
 
     if (context.rawPrompt) {

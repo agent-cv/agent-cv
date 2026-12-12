@@ -13,7 +13,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
@@ -24,8 +24,29 @@ jobs:
         # Skip lefthook (local git hooks only)
         run: bun install --frozen-lockfile --ignore-scripts
 
+      - name: Build sync schema
+        working-directory: packages/sync-schema
+        run: bun run build
+
       - name: Run tests
         run: bun test
 
       - name: Build npm bundle
         run: bun run build:npm
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+
+      - name: Smoke test installed npm package
+        run: |
+          tarball=$(npm pack ./dist/npm --pack-destination "$RUNNER_TEMP" --silent)
+          smoke_dir=$(mktemp -d "$RUNNER_TEMP/agent-cv-smoke.XXXXXX")
+          cd "$smoke_dir"
+          npm install --ignore-scripts "$RUNNER_TEMP/$tarball"
+          export AGENT_CV_DATA_DIR="$smoke_dir/data"
+          test "$(./node_modules/.bin/agent-cv --version)" = "$(node -p "require('./node_modules/agent-cv/package.json').version")"
+          mkdir -p projects/example
+          printf '%s\n' '{"name":"example","dependencies":{"react":"*"}}' > projects/example/package.json
+          timeout 30 ./node_modules/.bin/agent-cv stats projects > stats.txt
+          grep -F 'React' stats.txt

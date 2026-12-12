@@ -369,7 +369,7 @@ async function buildProject(
 
   if (type === "node") {
     try {
-      const pkg = await Bun.file(join(dir, "package.json")).json();
+      const pkg = JSON.parse(await readFile(join(dir, "package.json"), "utf8"));
       const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
       if (allDeps?.typescript || (await fileExists(join(dir, "tsconfig.json")))) {
         language = "TypeScript";

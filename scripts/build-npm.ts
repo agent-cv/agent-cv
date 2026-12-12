@@ -1,23 +1,15 @@
 #!/usr/bin/env bun
-/**
- * Build for npm distribution.
- *
- * 1. Bundle src/cli.ts → dist/cli.js (single minified JS).
- * 2. Copy PGlite native assets (postgres.data, postgres.wasm) next to the
- *    bundle. The minified PGlite loader looks for these as siblings of the
- *    running script; without them the CLI hits ENOENT at first DB-touching
- *    command (publish, unpublish, generate).
- *
- * `package.json`'s `files` array must include both assets too — see there.
- */
-import { copyFile, mkdir } from "node:fs/promises";
+import { copyFile, mkdir, readdir, stat } from "node:fs/promises";
 import { join } from "node:path";
+
+const packageDir = "dist/npm";
+const bundleDir = join(packageDir, "dist");
 
 console.log("Building for npm...");
 const result = await Bun.build({
   entrypoints: ["src/cli.ts"],
-  outdir: "dist",
-  target: "bun",
+  outdir: bundleDir,
+  target: "node",
   minify: true,
 });
 
@@ -26,13 +18,12 @@ if (!result.success) {
   process.exit(1);
 }
 
-const code = await Bun.file("dist/cli.js").text();
-const output = code.startsWith("#!") ? code : `#!/usr/bin/env bun\n${code}`;
-await Bun.write("dist/cli.js", output);
+const code = await Bun.file(join(bundleDir, "cli.js")).text();
+const output = `#!/usr/bin/env node\n${code.replace(/^#![^\n]*\n/, "")}`;
+await Bun.write(join(bundleDir, "cli.js"), output);
 
 // Locate PGlite dist. It's a transitive dep (via bettersync) so node_modules
 // layout depends on bun's hoist heuristics. Try a couple of known paths.
-import { readdir, stat } from "node:fs/promises";
 async function findPgliteDist(): Promise<string> {
   const candidates = [
     "node_modules/@electric-sql/pglite/dist",
@@ -60,11 +51,11 @@ async function findPgliteDist(): Promise<string> {
 }
 const pgliteDist = await findPgliteDist();
 
-await mkdir("dist", { recursive: true });
+await mkdir(bundleDir, { recursive: true });
 const assets = ["postgres.data", "postgres.wasm"];
 for (const asset of assets) {
   const from = join(pgliteDist, asset);
-  const to = join("dist", asset);
+  const to = join(bundleDir, asset);
   try {
     await copyFile(from, to);
     const size = (await Bun.file(to).size) / 1024 / 1024;
@@ -75,5 +66,23 @@ for (const asset of assets) {
   }
 }
 
-const sizeKB = (output.length / 1024).toFixed(0);
-console.log(`Done. dist/cli.js — ${sizeKB}KB minified + PGlite assets.`);
+const { name, version, description, bin, engines, keywords, license, repository, homepage } =
+  await Bun.file("package.json").json();
+
+await Bun.write(join(packageDir, "package.json"), JSON.stringify({
+  name,
+  version,
+  description,
+  type: "module",
+  bin,
+  engines,
+  keywords,
+  license,
+  repository,
+  homepage,
+  files: ["dist"],
+}, null, 2) + "\n");
+await copyFile("README.md", join(packageDir, "README.md"));
+await copyFile("LICENSE", join(packageDir, "LICENSE"));
+
+console.log(`Built npm package in ${packageDir}`);
